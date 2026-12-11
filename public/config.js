@@ -1,0 +1,4 @@
+window.TECHPRO_CONFIG = {
+  supabaseUrl: "https://bpydryubonxnkwuyclud.supabase.co",
+  supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJweWRyeXVib254bmt3dXljbHVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM2MzU5NjksImV4cCI6MjA4OTIxMTk2OX0.Xt0gxnvp4qQPsNQRQkj0nOjRzdYuArde7grxVgYt3x4"
+};
