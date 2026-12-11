@@ -233,6 +233,8 @@
                 <div class="chapter">
                     <h2>Your Guide — Chapters 2–6</h2>
                     <p id="guide-status">Sign in below to check whether you have access to Chapters 2–6. Chapter 1 above is free for everyone.</p>
+                    <p id="auth-status" class="hidden"></p>
+                    <p><button id="btn-signout" class="hidden" type="button" style="padding:10px 18px; background:transparent; color:var(--cyan); border:2px solid var(--cyan); border-radius:4px; font-weight:bold; cursor:pointer;">Sign out</button></p>
                     <div id="guide-locked">
                         <div class="locked"><h3>Chapter 2 — Hardware Recommendations (1440p–4K)</h3><p>What to buy, and why — processor, graphics card, motherboard, memory, storage, power supply and case, with compatibility checks. Locked until you buy the guide.</p></div>
                         <div class="locked"><h3>Chapter 3 — Build Configuration: The Breadboarding Method</h3><p>The full outside-the-case test build, step by step. Locked until you buy the guide.</p></div>
@@ -779,15 +781,40 @@
         async function checkAccess() {
             if (!supabase) return;
             const { data: { session } } = await supabase.auth.getSession();
-            if (!session?.user) return;
+            const authStatus = document.getElementById('auth-status');
+            const signOutBtn = document.getElementById('btn-signout');
+            if (!session?.user) {
+                authStatus.textContent = '';
+                authStatus.classList.add('hidden');
+                signOutBtn.classList.add('hidden');
+                document.getElementById('guide-locked').classList.remove('hidden');
+                document.getElementById('guide-unlocked').classList.add('hidden');
+                document.getElementById('guide-status').textContent = 'Sign in below to check whether you have access to Chapters 2–6. Chapter 1 above is free for everyone.';
+                return;
+                }
+            authStatus.textContent = 'Signed in as ' + (session.user.email || 'your account') + '.';
+            authStatus.classList.remove('hidden');
+            signOutBtn.classList.remove('hidden');
             const { data, error } = await supabase.from('user_access').select('has_guide').eq('user_id', session.user.id).maybeSingle();
             if (!error && data?.has_guide) {
                 document.getElementById('guide-locked').classList.add('hidden');
                 document.getElementById('guide-unlocked').classList.remove('hidden');
                 document.getElementById('guide-status').textContent = 'Signed in — you have access to the guide.';
+            } else {
+                document.getElementById('guide-locked').classList.remove('hidden');
+                document.getElementById('guide-unlocked').classList.add('hidden');
+                document.getElementById('guide-status').textContent = 'Signed in — Chapters 2–6 are locked until you buy the guide.';
             }
         }
         checkAccess();
+        if (supabase) supabase.auth.onAuthStateChange(() => { checkAccess(); });
+
+        document.getElementById('btn-signout').addEventListener('click', async function() {
+            if (!supabase) return;
+            await supabase.auth.signOut();
+            await checkAccess();
+            showPage('home'); scrollToId('your-guide');
+        });
 
         // Register + pay: Supabase sign-up first, then Stripe Checkout.
         // Nothing here claims the purchase is complete — the buyer is only
