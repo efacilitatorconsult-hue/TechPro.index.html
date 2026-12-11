@@ -806,12 +806,25 @@
 
             btn.disabled = true; btn.textContent = 'Creating your account…';
             try {
-                const { data, error } = await supabase.auth.signUp({ email, password });
-                if (error) throw new Error(error.message);
-                const userId = data.user?.id;
-                const token = data.session?.access_token;
-                if (!userId || !token) throw new Error('Account created — please check your email to confirm it, then sign in and try again. No payment was taken.');
-                btn.textContent = 'Starting secure checkout…';
+                // If already signed in (e.g. an existing confirmed user),
+                // reuse that session instead of calling signUp again:
+                // signUp for an existing user returns no session, which
+                // used to block checkout with "check your email" even
+                // though the account was already confirmed.
+                let userId, token;
+                const { data: { session: existing } } = await supabase.auth.getSession();
+                if (existing?.user && existing.access_token) {
+                    userId = existing.user.id;
+                    token = existing.access_token;
+                    btn.textContent = 'Starting secure checkout…';
+                } else {
+                    const { data, error } = await supabase.auth.signUp(email, password);
+                    if (error) throw new Error(error.message);
+                    userId = data.user?.id;
+                    token = data.session?.access_token;
+                    if (!userId || !token) throw new Error('Account created — please check your email to confirm it, then sign in and try again. No payment was taken.');
+                    btn.textContent = 'Starting secure checkout…';
+                }
                 const res = await fetch('/api/create-checkout-session', {
                     method: 'POST',
                     headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
