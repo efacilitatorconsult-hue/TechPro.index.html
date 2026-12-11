@@ -818,7 +818,7 @@
                     token = existing.access_token;
                     btn.textContent = 'Starting secure checkout…';
                 } else {
-                    const { data, error } = await supabase.auth.signUp(email, password);
+                    const { data, error } = await supabase.auth.signUp({ email, password });
                     if (error) throw new Error(error.message);
                     userId = data.user?.id;
                     token = data.session?.access_token;
