@@ -688,7 +688,7 @@
                     <div class="form-group"><label>Password — at least 8 characters</label><input type="password" id="reg-password" placeholder="Enter password (min 8 characters)"></div>
                     <div class="form-group"><label>Confirm Password</label><input type="password" id="reg-confirm" placeholder="Confirm password"></div>
                     <p class="form-error" id="reg-error"></p>
-                    <button class="submit-btn" id="btn-register">Pay £9.99 — Secure Checkout</button>
+                    <button class="submit-btn" id="btn-register">Register &amp; Pay £9.99 — Secure Checkout</button>
                     <p class="form-note">One-time payment — no subscription, no repeat charge. Secure checkout by Stripe. You will be taken to Stripe to pay, then back here to read the guide.</p>
                     <p class="form-note">30-day money-back guarantee — see Refunds.</p>
                     <p class="form-note">Already bought it? <a href="#" id="link-signin" style="color:var(--cyan);">Sign in →</a></p>
@@ -697,7 +697,7 @@
                     <div class="form-group"><label>Email</label><input type="email" id="login-email" placeholder="Enter your email"></div>
                     <div class="form-group"><label>Password</label><input type="password" id="login-password" placeholder="Enter password"></div>
                     <p class="form-error" id="login-error"></p>
-                    <button class="submit-btn" id="btn-login">Login</button>
+                    <button class="submit-btn" id="btn-login-buy" type="button">Sign in &amp; Buy the Guide — £9.99</button><button class="submit-btn" id="btn-login" style="margin-top:12px;background:transparent;border:1px solid var(--cyan);color:var(--cyan);">Login — already bought it</button><p class="form-note">New here? <a href="#" id="link-register" style="color:var(--cyan);">Register →</a></p>
                 </div>
             </div>
         </section>
@@ -756,9 +756,9 @@
         document.getElementById('nav-home').addEventListener('click', () => showPage('home'));
         document.getElementById('nav-pricing').addEventListener('click', () => scrollToId('pricing'));
         document.getElementById('nav-guide').addEventListener('click', () => scrollToId('your-guide'));
-        document.getElementById('btn-join').addEventListener('click', () => showPage('register'));
+        function openRegister(){ showPage('register'); document.getElementById('tab-register').click(); } document.getElementById('btn-join').addEventListener('click', openRegister); document.getElementById('link-register').addEventListener('click', (e) => { e.preventDefault(); openRegister(); });
         document.getElementById('btn-guide')?.addEventListener('click', () => scrollToId('pricing'));
-        document.getElementById('btn-upgrade').addEventListener('click', () => showPage('register'));
+        document.getElementById('btn-upgrade').addEventListener('click', openRegister);
         document.getElementById('btn-read-free').addEventListener('click', () => scrollToId('chapter-1'));
         document.getElementById('btn-free').addEventListener('click', () => scrollToId('chapter-1'));
         document.getElementById('footer-pricing').addEventListener('click', () => scrollToId('pricing'));
@@ -845,11 +845,11 @@
                     token = existing.access_token;
                     btn.textContent = 'Starting secure checkout…';
                 } else {
-                    const { data, error } = await supabase.auth.signUp({ email, password });
+                    const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + '/' } });
                     if (error) throw new Error(error.message);
                     userId = data.user?.id;
                     token = data.session?.access_token;
-                    if (!userId || !token) throw new Error('Account created — please check your email to confirm it, then sign in and try again. No payment was taken.');
+                    if (!userId || !token) throw new Error('Account created — please check your email to confirm it, then use Sign in & Buy the Guide. No payment was taken.');
                     btn.textContent = 'Starting secure checkout…';
                 }
                 const res = await fetch('/api/create-checkout-session', {
@@ -862,11 +862,11 @@
                 window.location = checkout.url; // Stripe Checkout
             } catch (err) {
                 setError('reg-error', err.message || 'Something went wrong. Please try again. No payment was taken.');
-                btn.disabled = false; btn.textContent = 'Pay £9.99 — Secure Checkout';
+                btn.disabled = false; btn.textContent = 'Register & Pay £9.99 — Secure Checkout';
             }
         });
 
-        document.getElementById('btn-login').addEventListener('click', async function() {
+        document.getElementById('btn-login-buy').addEventListener('click', async function () { const btn = this; setError('login-error', ''); const email = document.getElementById('login-email').value.trim(); const password = document.getElementById('login-password').value; if (!email || !password) { setError('login-error', 'Please enter email and password.'); return; } if (!supabase) { setError('login-error', 'Test setup incomplete: Supabase test config is missing (see README).'); return; } btn.disabled = true; btn.textContent = 'Signing in…'; try { const { data, error } = await supabase.auth.signInWithPassword({ email, password }); if (error) throw new Error(error.message); const userId = data.user?.id; const token = data.session?.access_token; if (!userId || !token) throw new Error('No session returned. Please confirm your email, then try again.'); btn.textContent = 'Starting secure checkout…'; const res = await fetch('/api/create-checkout-session', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, userId, plan: 'guide' }), }); const checkout = await res.json(); if (!res.ok || !checkout.url) throw new Error(checkout.error || 'Checkout could not be started. Please try again.'); window.location = checkout.url; } catch (err) { setError('login-error', err.message || 'Something went wrong. Please try again.'); btn.disabled = false; btn.textContent = 'Sign in & Buy the Guide — £9.99'; } }); document.getElementById('btn-login').addEventListener('click', async function() {
             setError('login-error', '');
             const email = document.getElementById('login-email').value.trim();
             const password = document.getElementById('login-password').value;
